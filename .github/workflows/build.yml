@@ -30,7 +30,7 @@ jobs:
           context: .
           push: true
           pull: true        # zawsze swiezy ubuntu:24.04
-          no-cache: true    # zawsze swiezy apt, WP-CLI i Adminer
+          no-cache: true    # zawsze swiezy apt, WP-CLI i phpMyAdmin
           tags: |
             ghcr.io/klimastech/ptero-wordpress:latest
             ghcr.io/klimastech/ptero-wordpress:${{ steps.meta.outputs.date }}

@@ -12,7 +12,7 @@ HTTPS zapewnia reverse proxy (np. nginx), który przekazuje `X-Forwarded-Proto`.
 
 ## Aktualizacje obrazu
 
-Workflow `.github/workflows/build.yml` przebudowuje obraz co poniedziałek (bez cache, z `--pull`), więc nowe i zrestartowane serwery dostają świeże PHP, nginx, MariaDB, Redis, WP-CLI i Adminera. WordPress i wtyczka Redis Object Cache są pobierane w najnowszej wersji przy pierwszym starcie serwera. Tagi: `latest` i `RRRRMMDD`.
+Workflow `.github/workflows/build.yml` przebudowuje obraz co poniedziałek (bez cache, z `--pull`), więc nowe i zrestartowane serwery dostają świeże PHP, nginx, MariaDB, Redis, WP-CLI i phpMyAdmina. WordPress i wtyczka Redis Object Cache są pobierane w najnowszej wersji przy pierwszym starcie serwera. Tagi: `latest` i `RRRRMMDD`.
 
 Budowanie lokalne: `docker build -t ptero-wordpress .`
 
@@ -31,9 +31,9 @@ Budowanie lokalne: `docker build -t ptero-wordpress .`
 
 `status`, `wp <args>`, `redis <args>`, `sql <zapytanie>`, `backup` (zrzut bazy do `backups/`), `stop`.
 
-## Adminer
+## phpMyAdmin
 
-Pod `<SITE_URL>/adminer/` (ten sam port). Logowanie: System MySQL/MariaDB, serwer `localhost`, użytkownik i hasło z `CREDENTIALS.txt`. Wyłączenie: `ADMINER_ENABLED=0`.
+Pod `<SITE_URL>/phpmyadmin/` (ten sam port). Logowanie: użytkownik i hasło bazy z `CREDENTIALS.txt` (konto `root` jest zablokowane). Wyłączenie: `PMA_ENABLED=0`.
 
 ## Kopie zapasowe
 

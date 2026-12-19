@@ -7,7 +7,7 @@
   "exported_at": "2026-12-19T14:00:00+01:00",
   "name": "WordPress + Redis",
   "author": "kontakt@klimastech.eu.org",
-  "description": "WordPress (nginx + PHP 8.3-FPM) z baza MariaDB i Redisem w jednym kontenerze. Jeden port HTTP (glowna alokacja). Baza i uzytkownik tworza sie automatycznie i trafiaja do wp-config.php, Redis Object Cache jest wlaczony, Adminer pod /adminer/. Dane logowania: plik CREDENTIALS.txt w plikach serwera. Obraz: ghcr.io/klimastech/ptero-wordpress (przebudowywany co tydzien).",
+  "description": "WordPress (nginx + PHP 8.3-FPM) z baza MariaDB i Redisem w jednym kontenerze. Jeden port HTTP (glowna alokacja). Baza i uzytkownik tworza sie automatycznie i trafiaja do wp-config.php, Redis Object Cache jest wlaczony, phpMyAdmin pod /phpmyadmin/. Dane logowania: plik CREDENTIALS.txt w plikach serwera. Obraz: ghcr.io/klimastech/ptero-wordpress (przebudowywany co tydzien).",
   "features": null,
   "docker_images": {
     "WordPress + Redis (GHCR)": "ghcr.io/klimastech/ptero-wordpress:latest"
@@ -179,9 +179,9 @@
       "field_type": "text"
     },
     {
-      "name": "Adminer (panel bazy)",
-      "description": "1 = Adminer pod adresem <adres strony>/adminer/ na tym samym porcie (logowanie danymi bazy z CREDENTIALS.txt; serwer: localhost). 0 = wylaczony. Gdy strona jest otwarta w internecie, rozwaz 0 lub ograniczenie dostepu w reverse proxy.",
-      "env_variable": "ADMINER_ENABLED",
+      "name": "phpMyAdmin (panel bazy)",
+      "description": "1 = phpMyAdmin pod adresem <adres strony>/phpmyadmin/ na tym samym porcie (logowanie danymi bazy z CREDENTIALS.txt, konto root zablokowane). 0 = wylaczony. Gdy strona jest otwarta w internecie, rozwaz 0 lub ograniczenie dostepu w reverse proxy.",
+      "env_variable": "PMA_ENABLED",
       "default_value": "1",
       "user_viewable": true,
       "user_editable": true,

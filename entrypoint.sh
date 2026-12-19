@@ -31,7 +31,7 @@ WP_ADMIN_PASSWORD="${WP_ADMIN_PASSWORD:-}"
 WP_LOCALE="${WP_LOCALE:-pl_PL}"
 DB_MODE="${DB_MODE:-internal}"
 REDIS_ENABLED="${REDIS_ENABLED:-1}"
-ADMINER_ENABLED="${ADMINER_ENABLED:-1}"
+PMA_ENABLED="${PMA_ENABLED:-1}"
 REDIS_MAXMEMORY="${REDIS_MAXMEMORY:-128mb}"
 UPLOAD_LIMIT="${UPLOAD_LIMIT:-64M}"
 PHP_MEMORY_LIMIT="${PHP_MEMORY_LIMIT:-256M}"
@@ -125,16 +125,41 @@ php_admin_value[error_log]=$LOG/php-error.log
 php_admin_flag[log_errors]=on
 EOF
 
-ADMINER_BLOCK=""
-if [ "$ADMINER_ENABLED" = 1 ] && [ -f /opt/adminer/adminer.php ]; then
-  ADMINER_BLOCK="    location ^~ /adminer {
-      include /etc/nginx/fastcgi_params;
-      fastcgi_pass unix:$RUN/php-fpm.sock;
-      fastcgi_param SCRIPT_FILENAME /opt/adminer/adminer.php;
-      fastcgi_param SCRIPT_NAME /adminer;
-      fastcgi_param HTTPS \$fwd_https;
-      fastcgi_read_timeout 300;
-    }"
+PMA_BLOCK=""
+if [ "$PMA_ENABLED" = 1 ] && [ -d /opt/phpmyadmin ]; then
+  PMA_BLOCK=$(cat <<NGX
+    location = /phpmyadmin { return 301 /phpmyadmin/; }
+    location ^~ /phpmyadmin/ {
+      root /opt;
+      index index.php;
+      location ~ \.php\$ {
+        include /etc/nginx/fastcgi_params;
+        fastcgi_pass unix:$RUN/php-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$document_root\$fastcgi_script_name;
+        fastcgi_param HTTPS \$fwd_https;
+        fastcgi_read_timeout 300;
+      }
+    }
+NGX
+)
+  [ -n "${PMA_SECRET:-}" ] || { PMA_SECRET=$(rand 32); echo "PMA_SECRET=$PMA_SECRET" >> "$SECRETS"; }
+  mkdir -p "$TMP/pma"
+  if [ "$DB_MODE" = external ]; then PMA_HOST="${DB_HOST:-127.0.0.1}"; PMA_PORT="${DB_PORT:-3306}"; else PMA_HOST=localhost; PMA_PORT=""; fi
+  cat > "$ETC/pma-config.inc.php" <<PHP
+<?php
+\$cfg['blowfish_secret'] = '$PMA_SECRET';
+\$cfg['Servers'][1]['auth_type'] = 'cookie';
+\$cfg['Servers'][1]['host'] = '$PMA_HOST';
+\$cfg['Servers'][1]['port'] = '$PMA_PORT';
+\$cfg['Servers'][1]['AllowNoPassword'] = false;
+\$cfg['Servers'][1]['AllowRoot'] = false;
+\$cfg['TempDir'] = '$TMP/pma';
+\$cfg['UploadDir'] = '';
+\$cfg['SaveDir'] = '';
+\$cfg['VersionCheck'] = false;
+\$cfg['SendErrorReports'] = 'never';
+\$cfg['ShowServerInfo'] = false;
+PHP
 fi
 
 cat > "$ETC/nginx.conf" <<EOF
@@ -183,7 +208,7 @@ http {
     location ~* /(?:uploads|files)/.*\.php\$ { deny all; }
     location / { try_files \$uri \$uri/ /index.php?\$args; }
 
-$ADMINER_BLOCK
+$PMA_BLOCK
     location ~ \.php\$ {
       include /etc/nginx/fastcgi_params;
       fastcgi_split_path_info ^(.+\.php)(/.+)\$;
@@ -333,9 +358,8 @@ if ! wp_cli core is-installed >/dev/null 2>&1; then
       if [ "$GENERATED" = 1 ]; then echo "Haslo:     $WP_ADMIN_PASSWORD (wygenerowane; zmien po zalogowaniu)"; else echo "Haslo:     (to z zmiennej WP_ADMIN_PASSWORD)"; fi
       if [ "$DB_MODE" = external ]; then echo "Baza:      zewnetrzna ($W_DBHOST, $W_DBNAME, $W_DBUSER)"
       else echo "Baza:      w kontenerze, baza=wordpress uzytkownik=wordpress haslo=$DB_PASS (root: $ROOT_PASS), tylko gniazdo unix"; fi
-      if [ "$ADMINER_ENABLED" = 1 ]; then
-        if [ "$DB_MODE" = external ]; then AS="$W_DBHOST"; else AS="localhost"; fi
-        echo "Adminer:   $SITE_URL/adminer/  (System: MySQL, Serwer: $AS, Uzytkownik: $W_DBUSER, Baza: $W_DBNAME)"
+      if [ "$PMA_ENABLED" = 1 ]; then
+        echo "phpMyAdmin: $SITE_URL/phpmyadmin/  (uzytkownik: $W_DBUSER, haslo jak do bazy; root jest zablokowany)"
       fi
     } > "$CREDS"
   )

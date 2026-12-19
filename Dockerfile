@@ -31,9 +31,15 @@ RUN curl -fsSL -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/bui
     && (getent passwd 988 >/dev/null || useradd -u 988 -g 988 -d /home/container -s /bin/bash -M pterodactyl) \
     && mkdir -p /home/container && chown 988:988 /home/container
 
-RUN mkdir -p /opt/adminer \
-    && curl -fsSL -o /opt/adminer/adminer.php https://www.adminer.org/latest-mysql.php \
-    && chmod 644 /opt/adminer/adminer.php
+# phpMyAdmin (najnowsza stabilna wersja); config.inc.php to symlink do pliku generowanego przy starcie
+RUN VER=$(curl -fsSL https://www.phpmyadmin.net/home_page/version.json | grep -m1 '"version"' | sed -E 's/.*"version": *"([^"]+)".*/\1/') \
+    && test -n "$VER" \
+    && mkdir -p /opt/phpmyadmin \
+    && curl -fsSL "https://files.phpmyadmin.net/phpMyAdmin/${VER}/phpMyAdmin-${VER}-all-languages.tar.gz" \
+       | tar -xz -C /opt/phpmyadmin --strip-components=1 \
+    && rm -rf /opt/phpmyadmin/setup /opt/phpmyadmin/examples /opt/phpmyadmin/doc \
+    && ln -s /home/container/etc/pma-config.inc.php /opt/phpmyadmin/config.inc.php \
+    && echo "phpMyAdmin ${VER}"
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod 755 /entrypoint.sh
