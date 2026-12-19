@@ -1,0 +1,232 @@
+{
+  "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-19T14:00:00+01:00",
+  "name": "WordPress + Redis",
+  "author": "kontakt@klimastech.eu.org",
+  "description": "WordPress (nginx + PHP 8.3-FPM) z baza MariaDB i Redisem w jednym kontenerze. Jeden port HTTP (glowna alokacja). Baza i uzytkownik tworza sie automatycznie i trafiaja do wp-config.php, Redis Object Cache jest wlaczony, Adminer pod /adminer/. Dane logowania: plik CREDENTIALS.txt w plikach serwera. Obraz: ghcr.io/klimastech/ptero-wordpress (przebudowywany co tydzien).",
+  "features": null,
+  "docker_images": {
+    "WordPress + Redis (GHCR)": "ghcr.io/klimastech/ptero-wordpress:latest"
+  },
+  "file_denylist": [],
+  "startup": "/bin/bash /entrypoint.sh",
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\": \"WORDPRESS READY\"}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nmkdir -p /mnt/server/www /mnt/server/logs /mnt/server/backups\necho 'Installation completed. WordPress zostanie zainstalowany przy pierwszym starcie.'\n",
+      "container": "ubuntu:24.04",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Adres strony (SITE_URL)",
+      "description": "Pelny adres strony. Puste = automatycznie http://<Host publiczny>:<port serwera>. Ustaw recznie, gdy strona stoi za reverse proxy z domena i HTTPS, np. https://blog.example.com (bez ukosnika na koncu).",
+      "env_variable": "SITE_URL",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:255",
+      "field_type": "text"
+    },
+    {
+      "name": "Host publiczny (alias)",
+      "description": "Nazwa hosta (alias alokacji) uzywana do zbudowania adresu strony, gdy SITE_URL jest puste. Panel nie przekazuje aliasu kontenerowi, wiec jest tu osobno.",
+      "env_variable": "PUBLIC_HOST",
+      "default_value": "localhost",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:255",
+      "field_type": "text"
+    },
+    {
+      "name": "Tytul strony",
+      "description": "Nazwa witryny ustawiana przy pierwszej instalacji.",
+      "env_variable": "WP_TITLE",
+      "default_value": "WordPress",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:100",
+      "field_type": "text"
+    },
+    {
+      "name": "Login administratora",
+      "description": "Login pierwszego administratora (przy pierwszej instalacji). Nie uzywaj 'admin'.",
+      "env_variable": "WP_ADMIN_USER",
+      "default_value": "wpadmin",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:60|regex:/^[A-Za-z0-9_.-]+$/",
+      "field_type": "text"
+    },
+    {
+      "name": "E-mail administratora",
+      "description": "Adres e-mail pierwszego administratora.",
+      "env_variable": "WP_ADMIN_EMAIL",
+      "default_value": "admin@example.com",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|email|max:120",
+      "field_type": "text"
+    },
+    {
+      "name": "Haslo administratora",
+      "description": "Puste = haslo zostanie wygenerowane i zapisane w pliku CREDENTIALS.txt w plikach serwera. Uzywane tylko przy pierwszej instalacji.",
+      "env_variable": "WP_ADMIN_PASSWORD",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": true,
+      "rules": "nullable|string|max:128",
+      "field_type": "text"
+    },
+    {
+      "name": "Jezyk WordPressa",
+      "description": "Kod jezyka pobieranego WordPressa, np. pl_PL, en_US, de_DE.",
+      "env_variable": "WP_LOCALE",
+      "default_value": "pl_PL",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|regex:/^[a-z]{2,3}(_[A-Z]{2})?$/",
+      "field_type": "text"
+    },
+    {
+      "name": "Tryb bazy danych",
+      "description": "internal = MariaDB w tym samym kontenerze (baza i uzytkownik tworza sie automatycznie, dane w plikach serwera, tylko gniazdo unix, bez portu). external = zewnetrzna baza z DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD.",
+      "env_variable": "DB_MODE",
+      "default_value": "internal",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:internal,external",
+      "field_type": "text"
+    },
+    {
+      "name": "Zewnetrzna baza: host",
+      "description": "Uzywane tylko przy DB_MODE=external.",
+      "env_variable": "DB_HOST",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:255",
+      "field_type": "text"
+    },
+    {
+      "name": "Zewnetrzna baza: port",
+      "description": "Uzywane tylko przy DB_MODE=external.",
+      "env_variable": "DB_PORT",
+      "default_value": "3306",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|numeric|between:1,65535",
+      "field_type": "text"
+    },
+    {
+      "name": "Zewnetrzna baza: nazwa",
+      "description": "Uzywane tylko przy DB_MODE=external.",
+      "env_variable": "DB_NAME",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Zewnetrzna baza: uzytkownik",
+      "description": "Uzywane tylko przy DB_MODE=external.",
+      "env_variable": "DB_USER",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Zewnetrzna baza: haslo",
+      "description": "Uzywane tylko przy DB_MODE=external.",
+      "env_variable": "DB_PASSWORD",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": true,
+      "rules": "nullable|string|max:128",
+      "field_type": "text"
+    },
+    {
+      "name": "Redis (cache obiektow)",
+      "description": "1 = Redis w kontenerze (gniazdo unix, bez portu) z wtyczka Redis Object Cache wlaczona automatycznie. 0 = bez Redisa.",
+      "env_variable": "REDIS_ENABLED",
+      "default_value": "1",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:0,1",
+      "field_type": "text"
+    },
+    {
+      "name": "Redis: limit pamieci",
+      "description": "Maksymalna pamiec cache Redisa, np. 64mb, 128mb, 256mb.",
+      "env_variable": "REDIS_MAXMEMORY",
+      "default_value": "128mb",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|regex:/^[0-9]+[mg]b$/i",
+      "field_type": "text"
+    },
+    {
+      "name": "Adminer (panel bazy)",
+      "description": "1 = Adminer pod adresem <adres strony>/adminer/ na tym samym porcie (logowanie danymi bazy z CREDENTIALS.txt; serwer: localhost). 0 = wylaczony. Gdy strona jest otwarta w internecie, rozwaz 0 lub ograniczenie dostepu w reverse proxy.",
+      "env_variable": "ADMINER_ENABLED",
+      "default_value": "1",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:0,1",
+      "field_type": "text"
+    },
+    {
+      "name": "Limit wysylania plikow",
+      "description": "Maksymalny rozmiar uploadu (nginx + PHP), np. 64M, 256M.",
+      "env_variable": "UPLOAD_LIMIT",
+      "default_value": "64M",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|regex:/^[0-9]+[MG]$/",
+      "field_type": "text"
+    },
+    {
+      "name": "PHP memory_limit",
+      "description": "Limit pamieci jednego procesu PHP, np. 256M.",
+      "env_variable": "PHP_MEMORY_LIMIT",
+      "default_value": "256M",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|regex:/^[0-9]+[MG]$/",
+      "field_type": "text"
+    },
+    {
+      "name": "PHP: maks. procesow",
+      "description": "Maksymalna liczba procesow PHP-FPM (wspolbieznosc).",
+      "env_variable": "PHP_MAX_CHILDREN",
+      "default_value": "8",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|numeric|between:1,64",
+      "field_type": "text"
+    },
+    {
+      "name": "MariaDB: bufor InnoDB",
+      "description": "Rozmiar innodb_buffer_pool_size, np. 128M, 256M (tylko tryb internal).",
+      "env_variable": "INNODB_BUFFER",
+      "default_value": "128M",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|regex:/^[0-9]+[MG]$/",
+      "field_type": "text"
+    }
+  ]
+}
